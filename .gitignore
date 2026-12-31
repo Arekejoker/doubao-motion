@@ -1,0 +1,14 @@
+node_modules/
+.test/
+.DS_Store
+*.log
+
+Doubao-Motion.html
+*.zip
+*.glb
+*.gltf
+*.blend
+*.png
+*.mp4
+*.jpg
+*.webp
