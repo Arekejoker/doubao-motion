@@ -37,7 +37,12 @@ buttons('[data-tab]',(_,btn)=>{
 function init(){
  const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,.05,40)
- const model=character(scene)
+ const native=location.hash!=='#mini'
+ const model=character(scene,native)
+ document.body.dataset.model=native?'gnm':'mini'
+ const variant=$('#variant')
+ variant.textContent=native?'GNM 写实版':'卡通版'
+ variant.onclick=()=>{location.hash=native?'mini':'portrait';location.reload()}
  const floor=mesh(scene,new T.PlaneGeometry(2.38,1.32),new T.MeshBasicMaterial({
   transparent:true,depthWrite:false,map:gradient([[0,'#28172057'],[.45,'#40303724'],[1,'#50312500']])
  }))
@@ -52,7 +57,7 @@ function init(){
   key.color.set([0xfff3e9,0xffddaa,0xffc6e4][i]);key.intensity=[1.79,2.52,1.67][i]
   rim.color.set([0xffeeee,0xffc089,0xabbfff][i]);rim.intensity=[2.55,3.23,4.6][i]
  })
- let current=0,u=.3,t=1.17,playing=!pausedByDefault,auto=false,speed=1
+ let current=native?15:0,u=.3,t=1.17,playing=!pausedByDefault,auto=false,speed=1
  let previous,actual,fade=1
  const rates=[1,1.25,1.5,2,.25,.5,.75]
  function play(on){
@@ -66,6 +71,8 @@ function init(){
   ;[...list.children].forEach((el,j)=>el.setAttribute('aria-pressed',j===current))
   const active=list.children[current]
   if(list.scrollWidth>list.clientWidth)list.scrollLeft=active.offsetLeft-list.offsetLeft-(list.clientWidth-active.offsetWidth)/2
+  if(native&&shot===2&&intro){shots(0);shot=0;zoom=1;pitch=.07}
+  intro=false
   play(true)
  }
  actions.forEach(([id,label],i)=>{
@@ -79,14 +86,17 @@ function init(){
  $('#rate').onclick=()=>{speed=rates[(rates.indexOf(speed)+1)%rates.length];$('#rate').textContent=speed+'×'}
  $('#auto').onclick=()=>$('#auto').setAttribute('aria-checked',auto=!auto)
  scrub.oninput=()=>{play(false);fade=1;u=+scrub.value/1000;t=u*actions[current][2]}
- list.children[0].setAttribute('aria-pressed','true');play(playing)
+ $('#now').textContent=actions[current][1]
+ list.children[current].setAttribute('aria-pressed','true');play(playing)
 
+ let intro=false
  let yaw=0,pitch=.07,shot=0,zoom=1,spin=false
  const rotate=on=>$('#spin').setAttribute('aria-pressed',spin=on)
  $('#spin').onclick=()=>rotate(!spin)
- const shots=buttons('#shots button',i=>{shot=i;zoom=1;pitch=i?.015:.07})
+ const shots=buttons('#shots button',i=>{shot=i;intro=false;zoom=1;pitch=i?.015:.07})
  const angles=buttons('#angles button',i=>{yaw=-i*pi/2;rotate(false)})
- const home=()=>{shot=yaw=0;pitch=.07;zoom=1;rotate(false);shots(0);angles(0)}
+ if(native){shot=2;pitch=.013;shots(2);intro=true}
+ const home=()=>{intro=false;shot=yaw=0;pitch=.07;zoom=1;rotate(false);shots(0);angles(0)}
  $('#home').onclick=view.ondblclick=home
  function orbit(dx,dy){
   yaw-=dx*.008;pitch=clamp(pitch+dy*.006,-.13,.85)
@@ -129,6 +139,7 @@ function init(){
  })
  observer.observe(view);observer.observe(transport)
  const aim=V()
+ let lastShot=-1
  function render(now){
   requestAnimationFrame(render)
   if(suspended||!w||!h||document.hidden){last=0;return}
@@ -143,11 +154,16 @@ function init(){
   model.update(actual,t)
   if(spin){yaw+=dt*.52;angles(-1)}
   model.head.getWorldPosition(aim)
-  if(!shot)aim.set(0,id==='jump'||id==='rope'?1.51:1.36,0)
-  else if(shot===1)aim.y-=.365
-  const span=[aim.y*2+.21,1.96,1.17][shot]
-  const fit=Math.max(span*h/Math.max(90,h-top-bottom),[2.33,1.84,1.22][shot]/camera.aspect)
-  const distance=fit/(2*Math.tan(14*pi/180))
+  if(!shot)aim.set(0,id==='jump'||id==='rope'?1.51:native?1.12:1.36,0)
+  else if(shot===1)aim.y-=native?.31:.365
+  else if(native)aim.y-=.035
+  const span=[aim.y*2+.21,native?1.27:1.96,native?.565:1.17][shot]
+  if(shot!==lastShot){
+   stage.dataset.shot=String(shot);lastShot=shot
+  }
+  const fit=Math.max(span*h/Math.max(90,h-top-bottom),[2.33,native?1.15:1.84,native?.454:1.22][shot]/camera.aspect)
+  camera.fov=native&&shot===2?16:28
+  const distance=fit/(2*Math.tan(camera.fov*pi/360))
   camera.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(distance).add(aim)
   camera.lookAt(aim);camera.zoom=zoom;camera.updateProjectionMatrix()
   camera.projectionMatrix.elements[9]=(top-bottom)/h

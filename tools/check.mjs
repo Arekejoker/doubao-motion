@@ -32,10 +32,14 @@ try{
  await page.goto(url)
  await page.waitForSelector('body[data-ready="1"]')
  if(live)assert.equal(seen.size,4)
+ assert.equal(await page.getAttribute('body','data-model'),'gnm')
+ assert.equal(await page.getAttribute('#shots button:last-child','aria-pressed'),'true')
+ assert.equal(await page.textContent('#now'),'站立')
  assert.equal(await page.locator('#list button').count(),16)
  for(const [id,name] of actions){
   await page.click('[data-action="'+id+'"]')
   assert.equal(await page.textContent('#now'),name)
+  assert.equal(await page.getAttribute('#shots button:first-child','aria-pressed'),'true')
   await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)>0)
   await page.evaluate(()=>{
    const s=document.querySelector('#scrub');s.value=475;s.dispatchEvent(new Event('input'))
@@ -91,6 +95,13 @@ try{
   assert(await page.isVisible('#view'))
   assert.equal(page.frames().length,1)
   console.log('Local player opened, interacted and closed without network requests')
+ }
+ if(await page.isVisible('#local'))await page.keyboard.press('Escape')
+ for(const mode of ['mini','gnm']){
+  await page.click('#variant')
+  await page.waitForSelector('body[data-model="'+mode+'"][data-ready="1"]',{timeout:35000})
+  await page.click('[data-action="wave"]')
+  assert.equal(await page.textContent('#now'),'招手')
  }
  assert.deepEqual(issues,[])
  console.log('Passed',url)
