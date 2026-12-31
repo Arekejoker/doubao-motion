@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MT/XEgS9owWg7vBlc2hNq6J5lMbe6RfC2p5I1mD4FjU=' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; frame-src 'self' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MT/XEgS9owWg7vBlc2hNq6J5lMbe6RfC2p5I1mD4FjU=' 'sha256-LbMowIoxcsYFGUtZC1QgVhtbtpeto1QsasWbe9nK7v0=' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; frame-src 'self' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f6f4f0">
 <link rel="icon" href="ribbon.svg">
 <link rel="stylesheet" href="studio.css">
@@ -14,7 +14,7 @@
 <main id="studio">
  <section id="stage" aria-label="三维舞台">
   <canvas id="view" tabindex="0" aria-label="用手指或鼠标拖动旋转，双指或滚轮缩放。方向键旋转，空格暂停"></canvas>
-  <header><div class="brand"><img src="ribbon.svg" alt=""><div><h1>豆包运动室</h1><small>MOTION STUDIO</small></div></div><span class="tag">轻量版</span></header>
+  <header><div class="brand"><img src="ribbon.svg" alt=""><div><h1>豆包运动室</h1><small>MOTION STUDIO</small></div></div><button id="variant" class="tag" title="切换写实版与卡通版">GNM 写实版</button></header>
   <div id="corner"><button id="home" title="重置视角 (0)" aria-label="重置视角"></button><button id="fullscreen" title="全屏 (F)" aria-label="全屏"></button></div>
   <div id="loading" role="status">正在布置舞台…</div>
   <div class="transport">
@@ -23,7 +23,7 @@
     <button id="prev" aria-label="上一个动作" title="上一个动作"></button>
     <button id="play" aria-label="暂停" title="播放或暂停 (空格)"></button>
     <button id="next" aria-label="下一个动作" title="下一个动作"></button>
-    <div class="rail"><div><strong id="now">招手</strong><output id="time"></output></div><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="动作进度"></div>
+    <div class="rail"><div><strong id="now">站立</strong><output id="time"></output></div><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="动作进度"></div>
     <button id="rate" title="播放速度">1×</button>
    </div>
   </div>
@@ -49,8 +49,8 @@
 <dialog id="local">
  <button class="close" aria-label="关闭">×</button>
  <h2>打开本机完整版</h2>
- <p>选择已获得授权的 <strong>Doubao-Motion.html</strong>，就能在此设备上玩写实版豆包。文件只在当前标签页内读取，不上传。</p>
- <p>如果你有离线包，请先解压，再选择文件夹里的主页面。没有本机文件也可以直接玩轻量版。</p>
+ <p>选择已获得授权的 <strong>Doubao-Motion.html</strong> 或 <strong>试装.html</strong>。文件只在当前标签页内读取，不上传。</p>
+ <p>如果你有离线包，请先解压，再选择文件夹里的主页面。无需本机文件即可游玩在线版。</p>
  <label id="pick" for="file">选择本机文件<input id="file" type="file" accept=".html,text/html"></label>
  <div id="status" role="status"></div>
 </dialog>
@@ -59,8 +59,8 @@
  <h2>怎么玩</h2>
  <p>选一个动作试试。向左右拖动转身，向上下拖动改变拍摄角度。滚轮或双指捏合缩放，双击舞台回到全身。</p>
  <p>按空格暂停，拖进度条慢看动作。用 [ 和 ] 切动作，按 0 恢复镜头，按 F 全屏。开启「连续播放」会自动轮换动作。</p>
- <p>轻量版使用独立制作的三维角色。完整版需使用自己的本地文件。刷新页面即可退出完整版。</p>
- <small>实时绘制 · <a href="three-license.txt" target="_blank" rel="noopener">Three.js 许可</a></small>
+ <p>点左上角的版本名称可切换 GNM 写实版和卡通版。写实版头部基于 Google GNM v4，调整了轮廓与表情，另行制作了妆容和短发。</p>
+ <small>实时绘制 · <a href="three-license.txt" target="_blank" rel="noopener">Three.js 许可</a> · <a href="gnm-license.txt" target="_blank" rel="noopener">GNM 许可</a></small>
 </dialog>
 <noscript>请开启 JavaScript 后再打开运动室。</noscript>
 <script src="studio.js" defer></script>
