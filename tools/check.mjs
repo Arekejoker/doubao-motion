@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {resolve} from 'node:path'
 import {readFile} from 'node:fs/promises'
-import {actions} from '../src/motion.js'
+import {readdir} from 'node:fs/promises'
 
 const live=process.argv.includes('--live')
 const url=live?'https://arekejoker.github.io/doubao-motion/':'https://studio.invalid/doubao-motion/'
@@ -17,7 +17,7 @@ try{
  await page.route('**/*',async route=>{
   const request=route.request(),address=request.url(),name=address.slice(url.length)||'index.html'
   requests.push(name)
-  if(!address.startsWith(url)||request.method()!=='GET'||!['index.html','studio.css','studio.js','ribbon.svg'].includes(name)){
+  if(!address.startsWith(url)||request.method()!=='GET'||!['index.html','studio.css','player.js','ribbon.svg'].includes(name)){
    issues.push('Unexpected request');return route.abort()
   }
   const path=resolve('site',name)
@@ -29,59 +29,20 @@ try{
   }
   return route.fulfill({path})
  })
- await page.goto(url)
- await page.waitForSelector('body[data-ready="1"]')
+ const allowed=['.nojekyll','index.html','player.js','ribbon.svg','studio.css']
+ assert.deepEqual((await readdir('site')).sort(),allowed)
+ for(const suffix of ['', '#mini', '#portrait']){
+  await page.goto(url+suffix)
+  await page.waitForSelector('#file',{state:'attached'})
+  assert.equal(await page.locator('canvas, iframe, #variant').count(),0)
+  assert.equal(await page.textContent('h1'),'打开写实版豆包')
+ }
  if(live)assert.equal(seen.size,4)
- assert.equal(await page.getAttribute('body','data-model'),'gnm')
- assert.equal(await page.getAttribute('#shots button:last-child','aria-pressed'),'true')
- assert.equal(await page.textContent('#now'),'站立')
- assert.equal(await page.locator('#list button').count(),16)
- for(const [id,name] of actions){
-  await page.click('[data-action="'+id+'"]')
-  assert.equal(await page.textContent('#now'),name)
-  assert.equal(await page.getAttribute('#shots button:first-child','aria-pressed'),'true')
-  await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)>0)
-  await page.evaluate(()=>{
-   const s=document.querySelector('#scrub');s.value=475;s.dispatchEvent(new Event('input'))
-  })
-  await page.waitForFunction(()=>document.querySelector('#play').ariaLabel==='播放')
-  assert.equal(await page.inputValue('#scrub'),'475')
- }
- console.log('16 motions, play and scrub passed')
- await page.click('#auto')
- await page.click('[data-action="run"]')
- await page.waitForFunction(()=>document.querySelector('#now').textContent==='回眸')
- await page.click('#auto')
- await page.click('#play')
- await page.click('#rate')
- assert.equal(await page.textContent('#rate'),'1.25×')
- for(const id of ['shots','angles','tones']){
-  for(const btn of await page.locator('#'+id+' button').all()){
-   await btn.click()
-   assert.equal(await btn.getAttribute('aria-pressed'),'true')
-  }
- }
- await page.click('#spin')
- await page.mouse.move(210,220);await page.mouse.down()
- await page.mouse.move(410,260,{steps:4});await page.mouse.up()
- assert.equal(await page.getAttribute('#spin','aria-pressed'),'false')
- await page.mouse.wheel(0,-240)
- await page.click('#home')
- await page.click('#help');await page.keyboard.press('Escape')
- await page.setViewportSize({width:390,height:844})
- for(const tab of ['lenses','lights','motions']){
-  await page.click('[data-tab="'+tab+'"]')
-  assert(await page.isVisible('#'+tab))
- }
- await page.click('[data-action="idle"]')
- await page.click('#next')
- assert.equal(await page.textContent('#now'),'招手')
- assert(await page.evaluate(()=>document.body.scrollWidth===innerWidth&&document.querySelector('#list button').getBoundingClientRect().left>=0))
- await page.click('#import')
+ await page.setViewportSize({width:360,height:760})
+ assert(await page.evaluate(()=>document.body.scrollWidth===innerWidth))
  await page.setInputFiles('#file',{name:'wrong.html',mimeType:'text/html',buffer:Buffer.from('wrong')})
  assert.match(await page.textContent('#status'),/请选择/)
  assert.equal(page.frames().length,1)
- console.log('Auto play, camera, lighting, mobile layout and invalid file checks passed')
  if(!live&&process.env.LOCAL_PLAYER){
   await page.setViewportSize({width:1280,height:840})
   const before=requests.length
@@ -92,16 +53,9 @@ try{
   await local.locator('#play').click()
   assert.equal(requests.length,before)
   await page.click('#private button')
-  assert(await page.isVisible('#view'))
+  assert(await page.isVisible('#studio'))
   assert.equal(page.frames().length,1)
   console.log('Local player opened, interacted and closed without network requests')
- }
- if(await page.isVisible('#local'))await page.keyboard.press('Escape')
- for(const mode of ['mini','gnm']){
-  await page.click('#variant')
-  await page.waitForSelector('body[data-model="'+mode+'"][data-ready="1"]',{timeout:35000})
-  await page.click('[data-action="wave"]')
-  assert.equal(await page.textContent('#now'),'招手')
  }
  assert.deepEqual(issues,[])
  console.log('Passed',url)
